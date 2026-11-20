@@ -124,6 +124,7 @@ export function getConnections(): Connection[] {
     if (c.id === "yahoo") status = "no_account_needed";
     else if (c.id === "econ") status = (process.env.ECON_PROVIDER || "forexfactory") === "fxstreet" && !has("FXSTREET_CLIENT_ID") ? "missing" : "no_account_needed";
     // TradingView counts as connected only once a real webhook has arrived, not just because a secret exists.
+    else if (c.id === "supabase") status = has("SUPABASE_SERVICE_ROLE_KEY") && (has("SUPABASE_URL") || has("NEXT_PUBLIC_SUPABASE_URL")) ? "connected" : "missing";
     else if (c.id === "tradingview") status = c.envVars.every((v) => v.set) && lastWebhookAt() ? "connected" : "missing";
     else status = c.envVars.every((v) => v.set) ? "connected" : "missing";
     return { ...c, status };
