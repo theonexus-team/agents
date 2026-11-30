@@ -1,10 +1,10 @@
 //@version=6
-// UT Bot Dual Setup — Webhook Edition (v1.7, Eastern time · trades 7:00 AM–3:00 PM)
+// UT Bot Dual Setup — Webhook Edition (v1.8, Eastern time · trades 6:00 AM–3:00 PM)
 // Setup 1 → BUY signals. Setup 2 → SELL signals. 2-minute chart. Confirmed bars only (no repaint).
-// All times are New York (ET). Signals show ONLY during monitoring hours, 7:00 AM–4:00 PM ET.
-// Pre-market (7:00–9:30) needs the chart's "Extended trading hours" turned ON, or TradingView has no pre-market bars.
-// Chart: inside the trading window (7:00 AM–3:00 PM ET: pre-market, opening, midday) labels are solid and alerted;
-//        power-hour signals (3:00–4:00 PM) are faded (context only, never alerted). Nothing outside 7:00–4:00.
+// All times are New York (ET). Signals show ONLY during monitoring hours, 6:00 AM–4:00 PM ET.
+// Pre-market (6:00–9:30) needs the chart's "Extended trading hours" turned ON, or TradingView has no pre-market bars.
+// Chart: inside the trading window (6:00 AM–3:00 PM ET: pre-market, opening, midday) labels are solid and alerted;
+//        power-hour signals (3:00–4:00 PM) are faded (context only, never alerted). Nothing outside 6:00–4:00.
 // The dashboard paper-trades signal to signal: each alert closes the open trade and opens the opposite one.
 // Alerts: ONE TradingView alert per symbol:
 //   Condition: this indicator → "Any alert() function call"
@@ -25,10 +25,10 @@ c2   = input.int(10, "ATR Period", minval = 1, group = grpS)                   /
 ha2  = input.bool(false, "Use Heikin Ashi source", group = grpS)
 
 grpW = "Sessions (Eastern time)"
-sessNY     = input.session("0700-1600", "Monitoring hours (ET)", group = grpW)
+sessNY     = input.session("0600-1600", "Monitoring hours (ET)", group = grpW)
 useWindows = input.bool(true, "Only ALERT inside trading windows", group = grpW)
-sessTrade  = input.session("0700-1500", "Trading window (ET) — alerts fire here", group = grpW)
-sessPre    = input.session("0700-0930", "Pre-market (ET)", group = grpW)
+sessTrade  = input.session("0600-1500", "Trading window (ET) — alerts fire here", group = grpW)
+sessPre    = input.session("0600-0930", "Pre-market (ET)", group = grpW)
 sessOpen   = input.session("0930-1100", "Opening window (ET)", group = grpW)
 sessPower  = input.session("1500-1600", "Power hour (ET)", group = grpW)
 shadeWin   = input.bool(true, "Shade windows on chart", group = grpW)
@@ -107,7 +107,7 @@ f_json(string side, string setup, float keyV, int atrLen, bool useHa, float stop
      ',"ut_heikin":' + (useHa ? "true" : "false") +
      ',"ut_stop":' + str.tostring(stopLvl, format.mintick) +
      ',"atr":' + str.tostring(atrVal, format.mintick) +
-     ',"source":"tv_ut_dual_v1.7"}'
+     ',"source":"tv_ut_dual_v1.8"}'
 
 if buyRaw and canAlert
     alert(f_json("BUY", "UT1", a1, c1, ha1, stop1, atr1), alert.freq_once_per_bar_close)

@@ -1,7 +1,7 @@
 /**
  * Paper trading engine. In memory until Supabase is connected.
  * Signal-to-signal / stop-and-reverse (client's rule): each signal closes the open trade on that symbol and opens a
- * new one in the signal's direction (BUY → long, SELL → short), continuously from 7:00 AM to 3:00 PM ET.
+ * new one in the signal's direction (BUY → long, SELL → short), continuously from 6:00 AM to 3:00 PM ET.
  * A repeat signal in the same direction is ignored. Everything still open closes at 3:00 PM (1:00 PM early close).
  * News blackout: the exit still happens, the new entry is skipped.
  * Size: 25% of current account value ÷ entry price, fractional shares to 4 decimals. No slippage/commission.

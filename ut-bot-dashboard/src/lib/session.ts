@@ -20,7 +20,7 @@ export const MARKET_HOLIDAYS: string[] = [
 export const EARLY_CLOSES: string[] = ["2026-11-27", "2026-12-24", "2027-11-26"];
 
 const MIN = 60_000;
-const PRE_START = 7 * 60; // pre-market monitoring + trading window starts 7:00 AM ET
+const PRE_START = 6 * 60; // pre-market monitoring + trading window starts 6:00 AM ET
 const OPEN = 9 * 60 + 30;
 const OPENING_END = 11 * 60;
 const POWER_START = 15 * 60;
@@ -30,7 +30,7 @@ const EARLY_CLOSE = 13 * 60;
 export type Phase = "pre" | "premarket" | "opening" | "midday" | "power" | "closed";
 export type TradingWindow = "pre_market" | "opening" | "midday" | "power_hour" | null;
 
-/** Paper trades run continuously 7:00 AM–3:00 PM ET (pre-market, opening, midday); power hour is logged only. */
+/** Paper trades run continuously 6:00 AM–3:00 PM ET (pre-market, opening, midday); power hour is logged only. */
 export const TRADEABLE_WINDOWS = ["pre_market", "opening", "midday"] as const;
 export const isTradeableWindow = (w: string | null | undefined) => !!w && (TRADEABLE_WINDOWS as readonly string[]).includes(w);
 
@@ -45,7 +45,7 @@ export interface SessionState {
   /** UTC instant of the next opening bell (only meaningful when pre/closed) */
   nextOpen: Date;
   label: string;
-  /** 0–1 progress across 7:00–16:00 (clamped) for the timer bar */
+  /** 0–1 progress across 6:00–16:00 (clamped) for the timer bar */
   dayProgress: number;
 }
 
@@ -118,7 +118,7 @@ export function getSessionState(now: Date = new Date()): SessionState {
       earlyClose: early,
       msLeft: nextOpen.getTime() - now.getTime(),
       nextOpen,
-      label: sameDay ? `NY opens in ${fmtDuration(nextOpen.getTime() - now.getTime())}` : `Market closed — monitoring resumes ${day} 7:00 AM ET`,
+      label: sameDay ? `NY opens in ${fmtDuration(nextOpen.getTime() - now.getTime())}` : `Market closed — monitoring resumes ${day} 6:00 AM ET`,
       dayProgress: z && trading && mins >= close ? 1 : 0,
     };
   };
@@ -127,7 +127,7 @@ export function getSessionState(now: Date = new Date()): SessionState {
 
   if (mins < PRE_START) {
     const ms = until(PRE_START);
-    return { phase: "pre", window: null, alertsLive: false, earlyClose: early, msLeft: ms, nextOpen, label: `Pre-market monitoring starts 7:00 AM ET (in ${fmtDuration(ms)})`, dayProgress: 0 };
+    return { phase: "pre", window: null, alertsLive: false, earlyClose: early, msLeft: ms, nextOpen, label: `Pre-market monitoring starts 6:00 AM ET (in ${fmtDuration(ms)})`, dayProgress: 0 };
   }
   if (mins < OPEN) {
     const ms = until(OPEN);
@@ -162,7 +162,7 @@ export function windowAt(d: Date): "pre_market" | "opening" | "power_hour" | "mi
   const early = isEarlyClose(d);
   // Matches the indicator: TradingView puts a bar in a session by its OPEN time,
   // so by close time the windows are (start, end]: 9:32–11:00 and 15:02–16:00.
-  if (m > PRE_START && m <= OPEN) return "pre_market"; // bars 7:00–9:30 (by open time) → close 7:02–9:30
+  if (m > PRE_START && m <= OPEN) return "pre_market"; // bars 6:00–9:30 (by open time) → close 6:02–9:30
   if (m > OPEN && m <= OPENING_END) return "opening";
   if (!early && m > POWER_START && m <= CLOSE) return "power_hour";
   if (m > OPENING_END && m <= (early ? EARLY_CLOSE : POWER_START)) return "midday";

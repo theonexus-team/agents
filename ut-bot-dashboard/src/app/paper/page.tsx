@@ -17,7 +17,7 @@ export default async function PaperPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold">Paper trades</h1>
-          <p className="text-[11px] text-muted">Signal to signal: each BUY/SELL closes the open trade and opens the opposite one · trading 7:00 AM–3:00 PM ET (pre-market, opening, midday) · everything closes at 3:00 PM · {P.settings.size_value}% of account per trade, fractional shares · fills at the signal price · kept in memory until the database is connected</p>
+          <p className="text-[11px] text-muted">Signal to signal: each BUY/SELL closes the open trade and opens the opposite one · trading 6:00 AM–3:00 PM ET (pre-market, opening, midday) · everything closes at 3:00 PM · {P.settings.size_value}% of account per trade, fractional shares · fills at the signal price · kept in memory until the database is connected</p>
         </div>
         <ResetButton start={P.start} />
       </div>
@@ -30,7 +30,7 @@ export default async function PaperPage() {
 
       <section className="card px-4 py-3">
         <h2 className="font-semibold">Open positions · {P.positions.length}</h2>
-        {!P.positions.length && <p className="mt-2 text-sm text-muted">Flat. The next signal between 7:00 AM and 3:00 PM opens a position.</p>}
+        {!P.positions.length && <p className="mt-2 text-sm text-muted">Flat. The next signal between 6:00 AM and 3:00 PM opens a position.</p>}
         {P.positions.map((p) => (
           <div key={p.id} className="flex justify-between border-t border-line py-2 text-sm first:border-0">
             <span><b>{p.ticker}</b> <span className="text-muted">{p.side === "long" ? "Long" : "Short"} {p.qty} sh @ ${p.entry_price.toFixed(2)} · now ${p.mark.toFixed(2)} · {winLabel(p.window)}</span></span>
