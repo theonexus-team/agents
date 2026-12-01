@@ -12,6 +12,7 @@ import { put, list, get } from "@vercel/blob";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Signal } from "./types";
 import { applySignal, closeAllAtWindowEnd, resetPaper } from "./paper";
+import { ACTIVE_TICKERS } from "./symbols";
 
 export type StoredEvent =
   | { kind: "signal"; at: number; signal: Signal; marks: Record<string, number> }
@@ -144,7 +145,7 @@ export async function syncState() {
 }
 
 export function listSignals(): Signal[] {
-  return ordered().flatMap((e) => (e.kind === "signal" ? [e.signal] : [])).sort((a, b) => b.bar_close_time - a.bar_close_time);
+  return ordered().flatMap((e) => (e.kind === "signal" && ACTIVE_TICKERS.includes(e.signal.ticker) ? [e.signal] : [])).sort((a, b) => b.bar_close_time - a.bar_close_time);
 }
 
 export const lastWebhookAt = () => listSignals().reduce<string | null>((m, s) => (!m || s.received_at > m ? s.received_at : m), null);

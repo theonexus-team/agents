@@ -17,7 +17,7 @@ export interface WatchSymbol {
  * supabase/migrations/0001_init.sql — once Supabase is connected the DB is the
  * source of truth and this list is only the fallback.
  */
-export const SYMBOLS: WatchSymbol[] = [
+export const ALL_SYMBOLS: WatchSymbol[] = [
   { ticker: "QQQ", yahooSymbol: "QQQ", sector: "Tech", kind: "etf", isPrimary: true, sortOrder: 1, tradeable: true },
   { ticker: "SMH", yahooSymbol: "SMH", sector: "Semiconductors", kind: "etf", isPrimary: true, sortOrder: 2, tradeable: true },
   { ticker: "SOXL", yahooSymbol: "SOXL", sector: "Semiconductors", kind: "etf", isPrimary: false, sortOrder: 3, tradeable: true },
@@ -35,6 +35,13 @@ export const SYMBOLS: WatchSymbol[] = [
   { ticker: "MSFT", yahooSymbol: "MSFT", sector: "Tech", kind: "stock", isPrimary: false, sortOrder: 18, tradeable: true },
   { ticker: "NVDA", yahooSymbol: "NVDA", sector: "Semiconductors", kind: "stock", isPrimary: false, sortOrder: 19, tradeable: true },
 ];
+
+/**
+ * Tickers live on the dashboard right now (client, Dec 1 2026: start with these 5, add the rest in ~2 weeks).
+ * Anything not listed is hidden from the dashboard and its webhooks are rejected. To bring a ticker back, add it here.
+ */
+export const ACTIVE_TICKERS = ["SPY", "QQQ", "SMH", "VIX", "CL1!"];
+export const SYMBOLS: WatchSymbol[] = ALL_SYMBOLS.filter((s) => ACTIVE_TICKERS.includes(s.ticker));
 
 export const TRADINGVIEW_TICKER_ALIASES: Record<string, string> = { CL1: "CL1!", "CL1!": "CL1!", VIX: "VIX" };
 
