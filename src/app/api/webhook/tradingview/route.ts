@@ -11,6 +11,33 @@ import { checkNewsBlackout } from "@/lib/newsBlackout";
 import { SYMBOLS, SESSIONS, isAllowedToTrade } from "@/lib/allowlist";
 import { runRiskWatchdogCheck } from "@/lib/riskWatchdog";
 import { formatEntry, formatExit, sendTelegram } from "@/lib/telegram";
+import { moonLine } from "@/lib/moon";
+import { tradingDayStart } from "@/lib/sessions";
+import { DateTime } from "luxon";
+
+/** "clear" if the calendar covers now and nothing high-impact is due in 30 min;
+ * the next event's name if one is; undefined if the calendar isn't loaded
+ * (so the signal never claims "no news" from stale data). */
+async function upcomingNewsNote(): Promise<"clear" | string | undefined> {
+  const now = new Date();
+  const covered = await prisma.economicEvent.findFirst({ where: { releaseAt: { gte: now } }, select: { id: true } });
+  if (!covered) return undefined;
+  const soon = await prisma.economicEvent.findFirst({
+    where: { tagged: true, releaseAt: { gte: now, lte: new Date(now.getTime() + 30 * 60_000) } },
+    orderBy: { releaseAt: "asc" },
+  });
+  if (!soon) return "clear";
+  const at = soon.releaseAt.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  return `${soon.country} ${soon.title} at ${at} ET`;
+}
+
+/** Primary account's closed trades since the 6 PM ET trading-day start. */
+async function todaysTally(): Promise<{ trades: number; wins: number; net: number }> {
+  const start = tradingDayStart(DateTime.utc()).toJSDate();
+  const trades = await prisma.trade.findMany({ where: { accountId: null, closedAt: { gte: start } }, select: { net: true } });
+  const nets = trades.map((t) => Number(t.net));
+  return { trades: nets.length, wins: nets.filter((n) => n > 0).length, net: Math.round(nets.reduce((a, b) => a + b, 0)) };
+}
 
 const OUTCOMES = ["HIT_TARGET", "STOPPED_OUT", "STOPPED_OUT_TARGET_HIT_LATER", "CLOSED_AT_DAY_END"] as const;
 
@@ -76,6 +103,14 @@ const entrySchema = z.object({
   // Optional: when provided, net P&L is computed from real ticks-moved *
   // instrument.tickValue * contracts instead of the normalized riskPerTrade calc.
   contracts: z.number().int().positive().optional(),
+  // Optional "why this trade" details from the ORB Sweep & Retest Pine, used
+  // only for the Telegram signal notes.
+  orHigh: z.number().optional(),
+  orLow: z.number().optional(),
+  flushTo: z.number().optional(),
+  trigger: z.string().optional(),
+  vwap: z.number().optional(),
+  lastSweep: z.number().optional(),
 });
 
 const exitSchema = z.object({
@@ -350,6 +385,16 @@ export async function POST(req: NextRequest) {
           entryPrice: d.entryPrice,
           stopPrice: d.stopPrice,
           targetPrice: d.targetPrice,
+          notes: {
+            orHigh: d.orHigh,
+            orLow: d.orLow,
+            flushTo: d.flushTo,
+            trigger: d.trigger,
+            vwap: d.vwap,
+            lastSweep: d.lastSweep,
+            news: await upcomingNewsNote().catch(() => undefined),
+            moon: moonLine(),
+          },
         })
       );
     }
@@ -476,6 +521,8 @@ export async function POST(req: NextRequest) {
           net,
           rMultiple: perDollarRisked,
           outcome,
+          heldMinutes: Math.max(0, Math.round((trade.closedAt.getTime() - position.openedAt.getTime()) / 60000)),
+          today: await todaysTally().catch(() => undefined),
         })
       );
     } else {

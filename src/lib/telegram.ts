@@ -59,6 +59,23 @@ export type EntrySignal = {
   stopPrice: number;
   targetPrice: number;
   at?: Date;
+  notes?: EntryNotes;
+};
+
+/** The "why this trade" details. Every field is optional: a missing one just drops its line. */
+export type EntryNotes = {
+  orHigh?: number;
+  orLow?: number;
+  /** How far price ran past the broken level before the retest. */
+  flushTo?: number;
+  /** RETEST, LEVEL (key-level/order-block rejection on the pullback), FREE (key level, no ORB), BREAKOUT. */
+  trigger?: string;
+  vwap?: number;
+  /** 1 = the last liquidity sweep took the lows, -1 = it took the highs, 0 = none yet. */
+  lastSweep?: number;
+  /** "clear" = calendar checked, nothing high-impact soon; a string = the next event; undefined = calendar not loaded. */
+  news?: "clear" | string;
+  moon?: string;
 };
 
 export type ExitSignal = {
@@ -70,7 +87,38 @@ export type ExitSignal = {
   /** Profit or loss as a multiple of the risk (e.g. 3 = +3R, -1 = -1R). */
   rMultiple: number | null;
   outcome: string;
+  heldMinutes?: number;
+  today?: { trades: number; wins: number; net: number };
 };
+
+function noteLines(s: EntrySignal): string[] {
+  const n = s.notes;
+  if (!n) return [];
+  const long = s.direction === "LONG";
+  const p = (v: number) => price(v, s.symbol);
+  const out: string[] = [];
+  if (n.orHigh != null && n.orLow != null) out.push(`Opening range: ${p(n.orLow)} – ${p(n.orHigh)}`);
+  const level = long ? n.orHigh : n.orLow;
+  if (n.trigger === "BREAKOUT") {
+    out.push(`First candle to close ${long ? "above" : "below"} the range`);
+  } else if (level != null) {
+    out.push(n.flushTo != null ? `Broke ${long ? "above" : "below"} the range, ran to ${p(n.flushTo)}` : `Broke ${long ? "above" : "below"} the range`);
+    if (n.trigger === "RETEST") out.push(`Came back and the retest held at ${p(level)}`);
+    else if (n.trigger === "LEVEL") out.push(`Pullback rejected a key level and closed back ${long ? "above" : "below"} ${p(level)}`);
+  }
+  if (n.trigger === "FREE") out.push("Key-level rejection");
+  if (n.vwap != null) {
+    const above = s.entryPrice > n.vwap;
+    const agrees = above === long;
+    out.push(`Price ${above ? "above" : "below"} VWAP (${p(n.vwap)})${agrees ? `, so ${long ? "buys" : "sells"} only` : ""}`);
+  }
+  if (n.lastSweep === (long ? 1 : -1)) out.push(`Last liquidity sweep took the ${long ? "lows" : "highs"}, agrees with a ${long ? "buy" : "sell"}`);
+  if (n.news === "clear") out.push("No red folder news in the next 30 min");
+  else if (n.news) out.push(`⚠️ Heads up: ${escapeHtml(n.news)}`);
+  const bullets = out.map((l) => `• ${l}`);
+  if (n.moon) bullets.push(`• ${escapeHtml(n.moon)}`);
+  return bullets.length ? ["", "📝 <b>Why this trade</b>", ...bullets] : [];
+}
 
 export function formatEntry(s: EntrySignal): string {
   const risk = Math.abs(s.entryPrice - s.stopPrice);
@@ -86,6 +134,7 @@ export function formatEntry(s: EntrySignal): string {
     `Stop    <code>${price(s.stopPrice, s.symbol)}</code>`,
     `Target  <code>${price(s.targetPrice, s.symbol)}</code>`,
     rr ? `Risk 1 : Reward ${rr}` : "",
+    ...noteLines(s),
     "",
     `⏰ ${nyTime(s.at ?? new Date())}`,
     "<i>Timing, not financial advice.</i>",
@@ -104,11 +153,18 @@ export function formatExit(s: ExitSignal): string {
   const r = s.rMultiple != null && Number.isFinite(s.rMultiple)
     ? ` (${s.rMultiple >= 0 ? "+" : "−"}${Math.abs(Math.round(s.rMultiple * 10) / 10)}R)`
     : "";
-  return [
+  const held = s.heldMinutes != null ? ` · held ${s.heldMinutes < 60 ? `${s.heldMinutes} min` : `${Math.floor(s.heldMinutes / 60)}h ${s.heldMinutes % 60}m`}` : "";
+  const lines = [
     `${label} · <b>${escapeHtml(market(s.symbol))}</b> ${s.direction}`,
     `Entry <code>${price(s.entryPrice, s.symbol)}</code> → Exit <code>${price(s.exitPrice, s.symbol)}</code>`,
-    `<b>${money(s.net)}</b>${r}`,
-  ].join("\n");
+    `<b>${money(s.net)}</b>${r}${held}`,
+  ];
+  if (s.today) {
+    const t = s.today;
+    lines.push("", `📊 Today: ${t.trades} trade${t.trades === 1 ? "" : "s"} · ${t.wins} win${t.wins === 1 ? "" : "s"} · ${money(t.net)}`);
+    if (!win) lines.push("One win pays for three losses. On to the next session.");
+  }
+  return lines.join("\n");
 }
 
 /** Sends one message. Never throws: a Telegram problem must never break a trade. */
