@@ -11,6 +11,14 @@
     {
       "path": "/api/cron/team-planner",
       "schedule": "7 22 * * 5"
+    },
+    {
+      "path": "/api/cron/econ-calendar",
+      "schedule": "0 20 * * 0"
+    },
+    {
+      "path": "/api/cron/econ-calendar?retry=1",
+      "schedule": "0 21 * * 0"
     }
   ]
 }
