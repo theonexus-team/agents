@@ -31,6 +31,17 @@ async function upcomingNewsNote(): Promise<"clear" | string | undefined> {
   return `${soon.country} ${soon.title} at ${at} ET`;
 }
 
+/** High-impact earnings on today's New York date, e.g. "NVDA after the close, AAPL before the open". */
+async function earningsTodayNote(): Promise<string | undefined> {
+  const day = DateTime.now().setZone("America/New_York").startOf("day");
+  const rows = await prisma.economicEvent.findMany({
+    where: { country: "EARNINGS", releaseAt: { gte: day.toJSDate(), lt: day.plus({ days: 1 }).toJSDate() } },
+    orderBy: { releaseAt: "asc" },
+  });
+  if (!rows.length) return undefined;
+  return rows.map((r) => r.title.replace(" earnings (", " ").replace(/\)$/, "")).join(", ");
+}
+
 /** Primary account's closed trades since the 6 PM ET trading-day start. */
 async function todaysTally(): Promise<{ trades: number; wins: number; net: number }> {
   const start = tradingDayStart(DateTime.utc()).toJSDate();
@@ -393,6 +404,7 @@ export async function POST(req: NextRequest) {
             vwap: d.vwap,
             lastSweep: d.lastSweep,
             news: await upcomingNewsNote().catch(() => undefined),
+            earnings: await earningsTodayNote().catch(() => undefined),
             moon: moonLine(),
           },
         })

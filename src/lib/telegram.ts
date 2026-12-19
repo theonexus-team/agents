@@ -75,6 +75,8 @@ export type EntryNotes = {
   lastSweep?: number;
   /** "clear" = calendar checked, nothing high-impact soon; a string = the next event; undefined = calendar not loaded. */
   news?: "clear" | string;
+  /** e.g. "NVDA after the close" for high-impact earnings today (New York date). */
+  earnings?: string;
   moon?: string;
 };
 
@@ -115,6 +117,7 @@ function noteLines(s: EntrySignal): string[] {
   if (n.lastSweep === (long ? 1 : -1)) out.push(`Last liquidity sweep took the ${long ? "lows" : "highs"}, agrees with a ${long ? "buy" : "sell"}`);
   if (n.news === "clear") out.push("No red folder news in the next 30 min");
   else if (n.news) out.push(`⚠️ Heads up: ${escapeHtml(n.news)}`);
+  if (n.earnings) out.push(`📣 Earnings today: ${escapeHtml(n.earnings)}`);
   const bullets = out.map((l) => `• ${l}`);
   if (n.moon) bullets.push(`• ${escapeHtml(n.moon)}`);
   return bullets.length ? ["", "📝 <b>Why this trade</b>", ...bullets] : [];

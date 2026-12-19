@@ -15,6 +15,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { fetchHighImpactEarnings } from "@/lib/providers/earnings";
 
 const ACTOR_ID = "scrapemint~forexfactory-economic-calendar";
 const REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000; // re-scrape at most every 6h
@@ -90,6 +91,8 @@ export async function advanceEconCalendarSync(): Promise<void> {
           tagged: e.impact === "high",
         }))
         .filter((e) => !Number.isNaN(e.releaseAt.getTime()));
+      // Mega-cap earnings count as red folder news too (never blocks the sync if Finnhub fails).
+      events.push(...(await fetchHighImpactEarnings().catch(() => [])));
 
       await prisma.$transaction([
         prisma.economicEvent.deleteMany({}),
