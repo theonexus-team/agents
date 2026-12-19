@@ -156,11 +156,10 @@ export function EngineControls({
 
   return (
     <section
-      className="rounded-[14px] p-5"
-      style={{ background: "linear-gradient(150deg,#20233a 0%,#1a1c2c 100%)", boxShadow: "0 0 0 1px #3f424d" }}
+      className="card p-5"
     >
       <div className="mb-4 flex flex-wrap items-baseline gap-3">
-        <h4 className="m-0 text-[15px] font-medium text-foreground">Engine controls</h4>
+        <h4 className="m-0 text-[13px] font-bold tracking-[0.06em] text-foreground uppercase">Engine controls</h4>
         <span className="mr-auto text-xs text-muted">
           Desk key required for any action. Pausing blocks new trades only — open positions still run to stop/target
           unless flattened.
@@ -229,11 +228,11 @@ export function EngineControls({
           {!accessToken && (
             <div
               className="mt-4.5 rounded-[10px] p-3.5"
-              style={{ border: "1px solid #7a5a24", background: "rgba(230,181,103,0.08)" }}
+              style={{ border: "1px solid rgba(255,210,62,0.45)", background: "rgba(255,210,62,0.08)" }}
             >
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium" style={{ color: "#e6b567" }}>
+                  <div className="text-sm font-medium" style={{ color: "#ffd23e" }}>
                     {liveExecutionMode ? "Real execution is on" : "Turn on real execution"}
                   </div>
                   <div className="mt-0.5 text-xs text-muted">
@@ -251,18 +250,18 @@ export function EngineControls({
                   className="flex h-[26px] w-[46px] flex-none items-center rounded-full p-[3px]"
                   style={{
                     justifyContent: liveExecutionMode ? "flex-end" : "flex-start",
-                    border: `1px solid ${liveExecutionMode ? "#e6b567" : "var(--nx-neutral-600)"}`,
-                    background: liveExecutionMode ? "rgba(230,181,103,0.28)" : "transparent",
+                    border: `1px solid ${liveExecutionMode ? "#ffd23e" : "var(--nx-neutral-600)"}`,
+                    background: liveExecutionMode ? "rgba(255,210,62,0.28)" : "transparent",
                   }}
                 >
                   <span
                     className="h-[18px] w-[18px] rounded-full"
-                    style={{ background: liveExecutionMode ? "#e6b567" : "var(--nx-neutral-500)" }}
+                    style={{ background: liveExecutionMode ? "#ffd23e" : "var(--nx-neutral-500)" }}
                   />
                 </button>
               </div>
               {confirmLiveExecution && (
-                <p className="mt-2 text-xs" style={{ color: "#e6b567" }}>
+                <p className="mt-2 text-xs" style={{ color: "#ffd23e" }}>
                   Click again to confirm — this starts placing real orders.
                 </p>
               )}

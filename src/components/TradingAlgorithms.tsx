@@ -38,7 +38,7 @@ export function TradingAlgorithms({ trades }: { trades: TradeRow[] }) {
   return (
     <section className="card p-5" style={{ boxShadow: "var(--shadow-sm)" }}>
       <div className="mb-1 flex flex-wrap items-baseline gap-3">
-        <h4 className="m-0 text-[15px] font-medium text-foreground">Trading algorithms</h4>
+        <h4 className="m-0 text-[13px] font-bold tracking-[0.06em] text-foreground uppercase">Trading algorithms</h4>
         <span className="mr-auto text-xs text-muted">Per-strategy record, grouped from the real trade log</span>
         <span className="tag tag-outline flex-none">{algos.length} active</span>
       </div>
@@ -60,7 +60,7 @@ export function TradingAlgorithms({ trades }: { trades: TradeRow[] }) {
               <div className="h-[5px] overflow-hidden rounded-full bg-black/30">
                 <div
                   className="h-full rounded-full"
-                  style={{ background: "linear-gradient(90deg,#5d5294,#b5abfc)", width: `${Math.round(a.winRate * 100)}%` }}
+                  style={{ background: "linear-gradient(90deg,#8b5cff,#3ef0ff)", width: `${Math.round(a.winRate * 100)}%` }}
                 />
               </div>
             </div>

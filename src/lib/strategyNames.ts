@@ -16,6 +16,10 @@ const STRATEGY_DISPLAY_NAME: Record<string, string> = {
   "OB Reversal": "Revenge",
   "Theonexus - OB Reversal": "Revenge",
   ob_reversal: "Revenge",
+  "Theonexus - ORB Sweep & Retest": "Theonexus - ORB Sweep & Retest",
+  "ORB Sweep & Retest": "Theonexus - ORB Sweep & Retest",
+  orb_sweep_retest: "Theonexus - ORB Sweep & Retest",
+  "1m ORB Sweep + Retest": "Theonexus - ORB Sweep & Retest",
 };
 
 export function strategyDisplayName(raw: string): string {

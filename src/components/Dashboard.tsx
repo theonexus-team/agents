@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { TradingAlgorithms } from "@/components/TradingAlgorithms";
 import { fmtDateTime, fmtPrice, fmtRelative, fmtUsd } from "@/lib/format";
 import { strategyDisplayName } from "@/lib/strategyNames";
-import { INSTRUMENT_LABEL, SESSION_LABEL, type DashboardData } from "@/lib/types";
+import { INSTRUMENT_LABEL, SESSION_LABEL, SYMBOL_DISPLAY, type DashboardData } from "@/lib/types";
 
 /**
  * Renders one dashboard — the primary/legacy one at `/`, or a client account's
@@ -186,14 +186,12 @@ export function Dashboard({
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-7 px-4 py-6 sm:px-6">
         <section className="flex flex-wrap items-end gap-6">
           <div className="min-w-0 flex-1 basis-80">
-            <div className="mb-2 text-[11px] tracking-[0.14em] text-brand uppercase">
-              {data.account ? "Client account" : "Live strategy"}
-            </div>
-            <h1 className="m-0 mb-1.5 text-[28px] font-medium text-foreground sm:text-[34px]">
-              {data.account ? data.account.name : "Ascendant · The Threshold"}
+            <div className="nx-kicker mb-3">{data.account ? "Client account" : "Live strategy · paper"}</div>
+            <h1 className="nx-holo-text m-0 mb-2 text-[26px] leading-tight font-black sm:text-[38px]">
+              {data.account ? data.account.name : "Theonexus - ORB Sweep & Retest"}
             </h1>
             <p className="m-0 text-[13px] text-muted">
-              Four futures instruments, Tokyo/Shanghai/London/New York opens · last check-in{" "}
+              Gold (GC), Copper (HG) and NASDAQ (NQ) · 1 contract each · Tokyo/Shanghai/London/New York opens · last check-in{" "}
               <span className="text-foreground/80">{fmtRelative(data.status.reporterLastSeen)}</span> · mode:{" "}
               {data.status.mode}
               {data.liveExecutionMode ? " (real orders via NinjaTrader)" : " (simulated — no real money)"}
@@ -225,8 +223,8 @@ export function Dashboard({
         </section>
 
         <section
-          className="grid gap-px overflow-hidden rounded-xl"
-          style={{ background: "var(--panel-border)", boxShadow: "var(--shadow-sm)", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))" }}
+          className="card-neon grid gap-px overflow-hidden rounded-[18px]"
+          style={{ gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))" }}
         >
           <StatCell label="Account balance" value={fmtUsd(data.balance.current)} sub={`started ${fmtUsd(data.balance.startedAt)}`} />
           <StatCell label="Peak balance" value={fmtUsd(peakDisplay)} sub="high watermark" />
@@ -244,8 +242,8 @@ export function Dashboard({
           />
           <StatCell
             label="Position size"
-            value={`${data.risk.scaledMicroContracts} contracts`}
-            sub="MGC/MNQ scaled · HG fixed at 1"
+            value={data.account ? `${data.risk.scaledMicroContracts} contracts` : "1 contract"}
+            sub={data.account ? "MGC/MNQ scaled · HG fixed at 1" : "GC · HG · NQ, fixed"}
           />
         </section>
 
@@ -263,6 +261,39 @@ export function Dashboard({
           trades={data.tradeLog}
         />
 
+        {!data.account && data.backtest && (
+          <section className="card card-neon p-5">
+            <div className="mb-4 flex flex-wrap items-baseline gap-3">
+              <h4 className="m-0 text-[13px] font-bold tracking-[0.06em] text-foreground uppercase">Backtest results</h4>
+              <span className="mr-auto text-xs text-muted">
+                Theonexus - ORB Sweep &amp; Retest · {fmtUsd(data.backtest.startingBalance)} account · 1 contract ·{" "}
+                {new Date(data.backtest.dataStart).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })} –{" "}
+                {new Date(data.backtest.dataEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}
+              </span>
+              <Link href={`/backtests/portfolios/${data.backtest.id}`} className="text-xs text-brand-2 underline decoration-dotted">
+                Every trade →
+              </Link>
+            </div>
+            <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}>
+              <MiniStat label="Net profit" value={fmtUsd(data.backtest.net, true)} valueColor={data.backtest.net >= 0 ? "var(--accent)" : "var(--danger)"} />
+              <MiniStat label="Ending balance" value={fmtUsd(data.backtest.startingBalance + data.backtest.net)} />
+              <MiniStat label="Trades" value={String(data.backtest.trades)} />
+              <MiniStat
+                label="Win rate"
+                value={`${data.backtest.trades ? Math.round((data.backtest.wins / data.backtest.trades) * 100) : 0}%`}
+              />
+              {data.backtest.legs.map((l) => (
+                <MiniStat
+                  key={l.symbol}
+                  label={`${SYMBOL_DISPLAY[l.symbol]} · ${l.wins}/${l.trades} won`}
+                  value={fmtUsd(l.net, true)}
+                  valueColor={l.net >= 0 ? "var(--accent)" : "var(--danger)"}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
         <SessionCountdowns sessions={data.sessions} />
 
         <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))" }}>
@@ -274,10 +305,7 @@ export function Dashboard({
                 {data.hiddenSummary.losers.count} losers worth {fmtUsd(data.hiddenSummary.losers.amount)}.
               </p>
             )}
-            <p className="mb-4 text-xs text-muted/80">
-              Best it has been: {fmtUsd(data.bestEver.tradeableSet)} · gold only {fmtUsd(data.bestEver.goldOnly)} ·
-              incl. MNQ research {fmtUsd(data.bestEver.full)}
-            </p>
+            <p className="mb-4 text-xs text-muted/80">Best it has been: {fmtUsd(data.bestEver.tradeableSet)}</p>
             <StatGrid stats={data.stats.tradeable} />
             <div className="hr" />
             <h3 className="mb-2 text-xs font-medium text-muted">Full record — everything the engine took</h3>
@@ -295,7 +323,7 @@ export function Dashboard({
                   {data.perInstrument.map((ins) => (
                     <tr key={ins.symbol}>
                       <td>
-                        <span className="font-medium">{ins.symbol}</span>{" "}
+                        <span className="font-medium">{SYMBOL_DISPLAY[ins.symbol]}</span>{" "}
                         <span className="text-xs text-muted">{ins.name}</span>
                       </td>
                       <td>
@@ -317,7 +345,9 @@ export function Dashboard({
               {data.deploymentPlan.map((p) => (
                 <div key={p.symbol}>
                   <div className="mb-1.5 flex flex-wrap items-baseline gap-2.5">
-                    <span className="text-[15px] font-medium">{p.symbol}</span>
+                    <span className="text-[15px] font-medium">
+                      {SYMBOL_DISPLAY[p.symbol]} <span className="text-xs font-normal text-muted">{p.name}</span>
+                    </span>
                     <span className="mr-auto text-xs text-muted">
                       {fmtUsd(p.riskPerTrade)}/trade · {p.currentAccounts}→{p.maxAccounts} accounts
                     </span>
@@ -329,7 +359,7 @@ export function Dashboard({
                     <div
                       className="h-full rounded-full"
                       style={{
-                        background: "linear-gradient(90deg,#5d5294,#b5abfc)",
+                        background: "linear-gradient(90deg,#8b5cff,#3ef0ff)",
                         width: `${Math.min(100, Math.round((p.liveTradesToward / p.gateTarget) * 100))}%`,
                       }}
                     />
@@ -414,6 +444,45 @@ export function Dashboard({
               </div>
             )}
           </Panel>
+
+          <Panel title="Earnings this week" subtitle="NASDAQ heavyweights plus copper/gold miners. These move NQ, HG and GC overnight.">
+            {(data.earnings ?? []).length === 0 ? (
+              <p className="text-sm text-muted">No major earnings in the next 7 days.</p>
+            ) : (
+              <div className="flex flex-col">
+                {data.earnings.map((e) => (
+                  <div key={`${e.symbol}-${e.date}`} className="flex items-center gap-3 py-2.5" style={{ boxShadow: "0 1px 0 var(--panel-border)" }}>
+                    <span className="w-24 flex-none text-[13px] text-brand-2">
+                      {new Date(`${e.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                    </span>
+                    <span className="w-16 flex-none text-[13px] font-semibold">{e.symbol}</span>
+                    <span className="min-w-0 flex-1 text-[13px] text-muted">
+                      {e.hour === "bmo" ? "Before open" : e.hour === "amc" ? "After close" : "Time TBA"}
+                      {e.epsEstimate != null && ` · EPS est ${e.epsEstimate.toFixed(2)}`}
+                      {e.epsActual != null && ` · actual ${e.epsActual.toFixed(2)}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Market headlines" subtitle="Latest top stories, refreshed every 5 minutes.">
+            {(data.headlines ?? []).length === 0 ? (
+              <p className="text-sm text-muted">No headlines right now.</p>
+            ) : (
+              <div className="flex flex-col">
+                {data.headlines.map((n) => (
+                  <a key={n.id} href={n.url} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 py-2.5 hover:opacity-80" style={{ boxShadow: "0 1px 0 var(--panel-border)" }}>
+                    <span className="w-16 flex-none text-[13px] text-brand-2">{fmtDateTime(n.datetime)}</span>
+                    <span className="min-w-0 flex-1 text-[13px]">
+                      {n.headline} <span className="text-muted">· {n.source}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </Panel>
         </div>
 
         <TradingAlgorithms trades={data.tradeLog} />
@@ -457,9 +526,9 @@ function StatCell({
   valueColor?: string;
 }) {
   return (
-    <div className="bg-background px-4.5 py-4">
-      <div className="text-[11px] tracking-[0.1em] text-muted uppercase">{label}</div>
-      <div className="mt-2 text-2xl font-semibold sm:text-[26px]" style={{ color: valueColor }}>
+    <div className="px-4.5 py-4" style={{ background: "rgba(9,7,20,0.92)" }}>
+      <div className="font-mono text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">{label}</div>
+      <div className="nx-num mt-2 text-[22px] sm:text-[24px]" style={{ color: valueColor }}>
         {value}
       </div>
       <div className="mt-0.5 text-xs text-muted">{sub}</div>
@@ -482,8 +551,8 @@ function StatGrid({ stats }: { stats: DashboardData["stats"]["tradeable"] }) {
 function MiniStat({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {
   return (
     <div>
-      <div className="text-[11px] tracking-wide text-muted uppercase">{label}</div>
-      <div className="mt-1 text-[19px] font-semibold" style={{ color: valueColor }}>
+      <div className="font-mono text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">{label}</div>
+      <div className="nx-num mt-1 text-[18px]" style={{ color: valueColor }}>
         {value}
       </div>
     </div>

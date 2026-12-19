@@ -42,6 +42,21 @@ function isAllowedForLiveExecution(symbol: string, strategy: string, timeframe: 
   return LIVE_EXECUTION_ALLOWLIST.some((a) => a.symbol === symbol && a.strategy === strategy && a.timeframe === timeframe);
 }
 
+/** Since the Dec 16 2026 reset the MGC/MNQ Instrument rows are configured as the
+ * full-size contracts (GC $10/tick, NQ $5/tick), so a full-size symbol maps straight
+ * onto them with Pine's own contract count. The enum keeps its old names. */
+const FULL_SIZE_ALIAS: Record<string, (typeof SYMBOLS)[number]> = { GC: "MGC", NQ: "MNQ", ES: "MES" };
+
+/** Rewrites a full-size symbol in place to its enum name; returns true if it did. */
+function normalizeFullSizeSymbol(json: unknown): boolean {
+  if (!json || typeof json !== "object") return false;
+  const body = json as { symbol?: unknown };
+  const alias = typeof body.symbol === "string" ? FULL_SIZE_ALIAS[body.symbol] : undefined;
+  if (!alias) return false;
+  body.symbol = alias;
+  return true;
+}
+
 const entrySchema = z.object({
   secret: z.string(),
   action: z.literal("entry"),
@@ -99,6 +114,10 @@ export async function POST(req: NextRequest) {
     console.error("TradingView webhook: invalid JSON body:", rawBody);
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
+
+  // The ORB Sweep & Retest Pine sends syminfo.root, so "GC"/"NQ" on GC1!/NQ1! charts.
+  // Such entries keep Pine's own size instead of the client-account ladder.
+  const fullSizeAlias = normalizeFullSizeSymbol(json);
 
   const secret = (json as { secret?: string }).secret;
   const identity = await resolveIdentity(secret);
@@ -252,7 +271,7 @@ export async function POST(req: NextRequest) {
     // accounts are UNCHANGED — this redesign is specific to the user's own primary
     // account, client accounts still get the original dynamic scaling below.
     let contracts = d.contracts;
-    if (contracts != null && d.symbol !== "HG" && identity.kind !== "legacy") {
+    if (contracts != null && d.symbol !== "HG" && identity.kind !== "legacy" && !fullSizeAlias) {
       const risk = await getAccountRiskState(identity.accountId);
       contracts = computeScaledContracts(risk.drawdownFromPeak, risk.profitFromStart, risk.maxLossFromPeak);
     }

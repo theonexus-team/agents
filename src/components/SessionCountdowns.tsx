@@ -28,23 +28,26 @@ export function SessionCountdowns({ sessions }: { sessions: DashboardData["sessi
         return (
           <div
             key={s.session}
-            className="rounded-[14px] p-4.5"
+            className={`card p-4.5 ${active ? "card-neon" : ""}`}
             style={
               active
-                ? { background: "linear-gradient(160deg,#262a60 0%,#20233f 100%)", boxShadow: "0 0 0 1px #3a3f76" }
-                : { background: "var(--panel)", boxShadow: "var(--shadow-sm)" }
+                ? undefined
+                : undefined
             }
           >
             <div
-              className="text-[11px] tracking-[0.14em] uppercase"
-              style={{ color: active ? "#b9b4ea" : "var(--muted)" }}
+              className="font-mono text-[11px] font-semibold tracking-[0.2em] uppercase"
+              style={{ color: active ? "#3ef0ff" : "var(--muted)" }}
             >
               {s.label}
             </div>
-            <div className="mt-2.5 text-[28px] leading-none font-semibold tracking-tight sm:text-[32px]">
+            <div
+              className="nx-num mt-2.5 text-[24px] leading-none sm:text-[28px]"
+              style={active ? { textShadow: "0 0 18px rgba(62,240,255,0.45)" } : undefined}
+            >
               {fmtCountdown(s.remaining)}
             </div>
-            <div className="mt-1.5 text-xs" style={{ color: active ? "#9a95c9" : "var(--muted)" }}>
+            <div className="mt-1.5 text-xs" style={{ color: active ? "#b79bff" : "var(--muted)" }}>
               opens in
             </div>
           </div>

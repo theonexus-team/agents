@@ -21,7 +21,7 @@ export function Panel({
     >
       {title && (
         <header className="mb-3.5 flex flex-wrap items-baseline gap-2">
-          <h4 className="m-0 text-[15px] font-medium text-foreground">{title}</h4>
+          <h4 className="m-0 text-[13px] font-bold tracking-[0.06em] text-foreground uppercase">{title}</h4>
           {tag && <span className="tag tag-neutral flex-none">{tag}</span>}
           {subtitle && <p className="m-0 basis-full text-xs text-muted">{subtitle}</p>}
         </header>
@@ -35,7 +35,7 @@ export function StatTile({ label, value, sub }: { label: string; value: string; 
   return (
     <div className="flex flex-col gap-1 rounded-md bg-black/20 px-3 py-2.5">
       <span className="text-[11px] tracking-wide text-muted uppercase">{label}</span>
-      <span className="text-lg font-semibold text-foreground">{value}</span>
+      <span className="nx-num text-lg text-foreground">{value}</span>
       {sub && <span className="text-[11px] text-muted/80">{sub}</span>}
     </div>
   );

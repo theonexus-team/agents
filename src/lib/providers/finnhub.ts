@@ -98,3 +98,54 @@ export async function syncEconCalendarFromFinnhub(): Promise<void> {
     }),
   ]);
 }
+
+// ── Market feed: earnings + headlines (both on Finnhub's free tier) ─────────────────────
+
+/** NASDAQ-100 heavyweights whose earnings actually move NQ — the full Finnhub
+ * calendar lists thousands of tiny names a futures trader doesn't care about. */
+const NQ_MOVERS = new Set([
+  "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "GOOG", "META", "TSLA", "AVGO", "COST", "NFLX", "AMD",
+  "ADBE", "PEP", "CSCO", "TMUS", "INTC", "QCOM", "INTU", "TXN", "AMAT", "MU", "LRCX", "PANW",
+  "ORCL", "CRM", "PLTR", "ASML", "ARM", "MRVL", "KLAC", "SNPS", "CDNS", "ABNB", "MELI", "PDD",
+  "FDX", "NKE", "MCD", "JPM", "GS", "BAC", "WMT", "HD", "DIS", "SBUX", "BA", "UNH", "V", "MA",
+  // copper/gold-sensitive names
+  "FCX", "SCCO", "NEM", "GOLD", "AEM",
+]);
+
+export type EarningsItem = { symbol: string; date: string; hour: string; epsEstimate: number | null; epsActual: number | null };
+export type HeadlineItem = { id: number; headline: string; source: string; url: string; datetime: string };
+
+let feedCache: { at: number; earnings: EarningsItem[]; headlines: HeadlineItem[] } | null = null;
+
+export async function getMarketFeed(): Promise<{ earnings: EarningsItem[]; headlines: HeadlineItem[] }> {
+  if (!finnhubConfigured()) return { earnings: [], headlines: [] };
+  if (feedCache && Date.now() - feedCache.at < CACHE_MS) return feedCache;
+
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+  const token = process.env.FINNHUB_API_KEY;
+  const from = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const to = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+  const [earnRes, newsRes] = await Promise.allSettled([
+    fetch(`https://finnhub.io/api/v1/calendar/earnings?from=${fmt(from)}&to=${fmt(to)}&token=${token}`).then((r) => r.json()),
+    fetch(`https://finnhub.io/api/v1/news?category=general&token=${token}`).then((r) => r.json()),
+  ]);
+
+  const earnings: EarningsItem[] =
+    earnRes.status === "fulfilled"
+      ? ((earnRes.value?.earningsCalendar ?? []) as EarningsItem[])
+          .filter((e) => NQ_MOVERS.has(e.symbol))
+          .map((e) => ({ symbol: e.symbol, date: e.date, hour: e.hour, epsEstimate: e.epsEstimate, epsActual: e.epsActual }))
+          .sort((a, b) => a.date.localeCompare(b.date))
+      : [];
+
+  const headlines: HeadlineItem[] =
+    newsRes.status === "fulfilled" && Array.isArray(newsRes.value)
+      ? (newsRes.value as { id: number; headline: string; source: string; url: string; datetime: number }[])
+          .slice(0, 12)
+          .map((n) => ({ id: n.id, headline: n.headline, source: n.source, url: n.url, datetime: new Date(n.datetime * 1000).toISOString() }))
+      : [];
+
+  feedCache = { at: Date.now(), earnings, headlines };
+  return feedCache;
+}

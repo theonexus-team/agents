@@ -4,6 +4,7 @@ import { num } from "@/lib/serialize";
 import { computeStats, peakBalance } from "@/lib/stats";
 import { allNextOpens } from "@/lib/sessions";
 import { advanceEconCalendarSync } from "@/lib/providers/apify-forexfactory";
+import { getMarketFeed } from "@/lib/providers/finnhub";
 import { getLiveQuotes } from "@/lib/providers/yahoo";
 import type { InstrumentSymbol as InstrumentSymbolT } from "@/lib/types";
 import { MAX_DAILY_LOSS, MAX_LOSS_FROM_PEAK, getCurrentRiskState, todaysRealizedPnl } from "@/lib/risk";
@@ -11,6 +12,37 @@ import { getAccountRiskState, accountTodaysRealizedPnl } from "@/lib/accounts";
 import { computeScaledContracts } from "@/lib/positionSizing";
 
 export const dynamic = "force-dynamic";
+
+/** The strategy whose backtest is featured on the dashboard. */
+const FEATURED_BACKTEST_STRATEGY = "orb_sweep_retest";
+
+async function getLatestBacktest() {
+  const portfolio = await prisma.portfolioRun.findFirst({
+    where: { status: "completed", legs: { some: { strategy: FEATURED_BACKTEST_STRATEGY } } },
+    orderBy: { createdAt: "desc" },
+    include: { legs: { include: { trades: { select: { net: true, instrumentSymbol: true } } } } },
+  });
+  if (!portfolio) return null;
+  const all = portfolio.legs.flatMap((l) => l.trades.map((t) => ({ net: Number(t.net), symbol: t.instrumentSymbol })));
+  const legs = portfolio.legs.map((l) => ({
+    symbol: l.instrumentSymbol,
+    trades: l.trades.length,
+    wins: l.trades.filter((t) => Number(t.net) > 0).length,
+    net: l.trades.reduce((s, t) => s + Number(t.net), 0),
+  }));
+  const dataStart = portfolio.legs.reduce((m, l) => (l.dataStart < m ? l.dataStart : m), portfolio.legs[0].dataStart);
+  const dataEnd = portfolio.legs.reduce((m, l) => (l.dataEnd > m ? l.dataEnd : m), portfolio.legs[0].dataEnd);
+  return {
+    id: portfolio.id,
+    startingBalance: Number(portfolio.startingBalance),
+    dataStart: dataStart.toISOString(),
+    dataEnd: dataEnd.toISOString(),
+    trades: all.length,
+    wins: all.filter((t) => t.net > 0).length,
+    net: all.reduce((s, t) => s + t.net, 0),
+    legs,
+  };
+}
 
 async function resolveEconEvents() {
   // Opportunistically kick off / poll the async Apify scrape (fast, never blocks —
@@ -45,7 +77,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unknown account" }, { status: 404 });
   }
 
-  const [engineState, instruments, trades, priceHealth, econEvents, openPositions, signals, dailyPnl, riskState] =
+  const [engineState, allInstruments, trades, allPriceHealth, econEvents, openPositions, signals, dailyPnl, riskState, marketFeed, backtest] =
     await Promise.all([
       prisma.engineState.findUnique({ where: { id: "singleton" } }),
       prisma.instrument.findMany(),
@@ -56,7 +88,14 @@ export async function GET(req: NextRequest) {
       prisma.signal.findMany({ where: { accountId: account?.id ?? null }, orderBy: { occurredAt: "desc" }, take: 25 }),
       account ? accountTodaysRealizedPnl(account.id) : todaysRealizedPnl(),
       account ? getAccountRiskState(account.id) : getCurrentRiskState(),
+      getMarketFeed().catch(() => ({ earnings: [], headlines: [] })),
+      getLatestBacktest().catch(() => null),
     ]);
+
+  // Only the instruments actually traded (GC, HG, NQ) appear anywhere on the page.
+  const instruments = allInstruments.filter((i) => i.tradeable);
+  const shownSymbols = new Set(instruments.map((i) => i.symbol));
+  const priceHealth = allPriceHealth.filter((p) => shownSymbols.has(p.instrumentSymbol));
 
   const startingBalance = num(account ? account.startingBalance : (engineState?.startingBalance ?? 50000));
   const maxLossFromPeak = account ? num(account.maxLossFromPeak) : MAX_LOSS_FROM_PEAK;
@@ -211,6 +250,9 @@ export async function GET(req: NextRequest) {
       releaseAt: e.releaseAt,
       tagged: e.tagged,
     })),
+    backtest,
+    earnings: marketFeed.earnings,
+    headlines: marketFeed.headlines,
     openPositions: openPositions.map((p) => ({
       id: p.id,
       symbol: p.instrumentSymbol,

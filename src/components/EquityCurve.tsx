@@ -60,16 +60,16 @@ export function EquityCurve({ startingBalance, trades }: { startingBalance: numb
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="block h-full w-full overflow-visible">
         <defs>
           <linearGradient id="eqSmall" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#9184d9" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#9184d9" stopOpacity="0" />
+            <stop offset="0%" stopColor="#3ef0ff" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#8b5cff" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <line x1="0" x2={width} y1={yFor(startingBalance)} y2={yFor(startingBalance)} stroke="#595d6c" strokeWidth="1" strokeDasharray="2 6" />
+        <line x1="0" x2={width} y1={yFor(startingBalance)} y2={yFor(startingBalance)} stroke="#8d86ae" strokeWidth="1" strokeDasharray="2 6" />
         <path d={areaPath} fill="url(#eqSmall)" />
         <path
           d={linePath}
           fill="none"
-          stroke={positive ? "#7fd6a8" : "#f08a9b"}
+          stroke={positive ? "#46f2a4" : "#ff5a6e"}
           strokeWidth="2"
           vectorEffect="non-scaling-stroke"
           strokeLinejoin="round"
@@ -87,7 +87,7 @@ export function EquityCurve({ startingBalance, trades }: { startingBalance: numb
               opacity="0.7"
               vectorEffect="non-scaling-stroke"
             />
-            <circle cx={xFor(hoverIdx)} cy={yFor(hovered.v)} r="4.5" fill="#b5abfc" stroke="var(--panel)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            <circle cx={xFor(hoverIdx)} cy={yFor(hovered.v)} r="4.5" fill="#3ef0ff" stroke="var(--panel)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
           </>
         )}
       </svg>

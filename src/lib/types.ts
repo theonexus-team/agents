@@ -78,6 +78,18 @@ export type DashboardData = {
   }[];
   priceHealth: { symbol: InstrumentSymbol; lastPrice: number; minutesAgo: number; crossCheckOk: boolean }[];
   econEvents: { id: string; title: string; country: string; releaseAt: string; tagged: boolean }[];
+  backtest: {
+    id: string;
+    startingBalance: number;
+    dataStart: string;
+    dataEnd: string;
+    trades: number;
+    wins: number;
+    net: number;
+    legs: { symbol: InstrumentSymbol; trades: number; wins: number; net: number }[];
+  } | null;
+  earnings: { symbol: string; date: string; hour: string; epsEstimate: number | null; epsActual: number | null }[];
+  headlines: { id: number; headline: string; source: string; url: string; datetime: string }[];
   openPositions: {
     id: string;
     symbol: InstrumentSymbol;
@@ -154,10 +166,20 @@ export type PortfolioRunDetail = PortfolioRunSummary & {
 };
 
 export const INSTRUMENT_LABEL: Record<InstrumentSymbol, string> = {
-  MGC: "MGC · Gold (micro)",
+  MGC: "GC · Gold",
   HG: "HG · Copper",
-  MNQ: "MNQ · Nasdaq (micro)",
-  MES: "MES · S&P 500 (micro)",
+  MNQ: "NQ · NASDAQ",
+  MES: "ES · S&P 500",
+};
+
+/** The dashboard trades full-size contracts: the MGC/MNQ instrument rows are
+ * configured as GC/NQ ($10 / $5 per tick, 1 contract) since the Dec 16 2026 reset.
+ * The enum keeps its old names so no migration is needed. */
+export const SYMBOL_DISPLAY: Record<InstrumentSymbol, string> = {
+  MGC: "GC",
+  HG: "HG",
+  MNQ: "NQ",
+  MES: "ES",
 };
 
 export const SESSION_LABEL: Record<SessionKey, string> = {

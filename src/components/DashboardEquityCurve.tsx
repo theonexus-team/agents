@@ -90,7 +90,7 @@ export function DashboardEquityCurve({
     <div className="card p-5" style={{ boxShadow: "var(--shadow-sm)" }}>
       <div className="mb-4 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
-          <h4 className="m-0 mb-1 text-[15px] font-medium text-foreground">Equity curve</h4>
+          <h4 className="m-0 mb-1 text-[13px] font-bold tracking-[0.06em] text-foreground uppercase">Equity curve</h4>
           <p className="m-0 text-xs text-muted">Account balance, marked to close · paper</p>
         </div>
         <div className="flex flex-none items-baseline gap-4">
@@ -131,19 +131,19 @@ export function DashboardEquityCurve({
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-full w-full overflow-visible">
             <defs>
               <linearGradient id="eqDashboard" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#9184d9" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#9184d9" stopOpacity="0" />
+                <stop offset="0%" stopColor="#3ef0ff" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#8b5cff" stopOpacity="0" />
               </linearGradient>
             </defs>
             {[10, 67, 124, 181, 238].map((gy) => (
-              <line key={gy} x1="0" y1={gy} x2={WIDTH} y2={gy} stroke={gy === 238 ? "#3f424d" : "#2b2d3a"} strokeWidth="1" />
+              <line key={gy} x1="0" y1={gy} x2={WIDTH} y2={gy} stroke={gy === 238 ? "rgba(139,92,255,0.35)" : "rgba(139,92,255,0.12)"} strokeWidth="1" />
             ))}
             <path d={areaPath} fill="url(#eqDashboard)" />
-            <path d={linePath} fill="none" stroke="#b5abfc" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            <path d={linePath} fill="none" stroke="#3ef0ff" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
             {peakVisible && (
-              <line x1="0" y1={peakY} x2={WIDTH} y2={peakY} stroke="#7fd6a8" strokeWidth="1" strokeDasharray="4 5" opacity="0.7" />
+              <line x1="0" y1={peakY} x2={WIDTH} y2={peakY} stroke="#46f2a4" strokeWidth="1" strokeDasharray="4 5" opacity="0.7" />
             )}
-            <line x1="0" y1={startY} x2={WIDTH} y2={startY} stroke="#595d6c" strokeWidth="1" strokeDasharray="2 6" />
+            <line x1="0" y1={startY} x2={WIDTH} y2={startY} stroke="#8d86ae" strokeWidth="1" strokeDasharray="2 6" />
             {hovered && hoverIdx !== null && (
               <>
                 <line
@@ -157,14 +157,14 @@ export function DashboardEquityCurve({
                   opacity="0.7"
                   vectorEffect="non-scaling-stroke"
                 />
-                <circle cx={x(hoverIdx)} cy={y(hovered.v)} r="4.5" fill="#b5abfc" stroke="var(--panel)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                <circle cx={x(hoverIdx)} cy={y(hovered.v)} r="4.5" fill="#3ef0ff" stroke="var(--panel)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
               </>
             )}
           </svg>
           {peakVisible && (
             <div
               className="absolute left-0 bg-panel px-1.5 text-[10px] tracking-wide uppercase"
-              style={{ color: "#7fd6a8", top: `${Math.min(Math.max((peakY / HEIGHT) * 100, 0), 96)}%` }}
+              style={{ color: "#46f2a4", top: `${Math.min(Math.max((peakY / HEIGHT) * 100, 0), 96)}%` }}
             >
               peak {fmtUsd(peakEquity)}
             </div>
