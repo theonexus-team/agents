@@ -10,6 +10,7 @@ import { computeScaledContracts } from "@/lib/positionSizing";
 import { checkNewsBlackout } from "@/lib/newsBlackout";
 import { SYMBOLS, SESSIONS, isAllowedToTrade } from "@/lib/allowlist";
 import { runRiskWatchdogCheck } from "@/lib/riskWatchdog";
+import { formatEntry, formatExit, sendTelegram } from "@/lib/telegram";
 
 const OUTCOMES = ["HIT_TARGET", "STOPPED_OUT", "STOPPED_OUT_TARGET_HIT_LATER", "CLOSED_AT_DAY_END"] as const;
 
@@ -337,6 +338,22 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Post the accepted signal to the Telegram group (primary account only).
+    // sendTelegram never throws and times out after 5s, so a Telegram outage
+    // can't break or slow the trade itself.
+    if (identity.kind === "legacy") {
+      await sendTelegram(
+        formatEntry({
+          symbol: d.symbol,
+          direction: d.direction,
+          session: d.session,
+          entryPrice: d.entryPrice,
+          stopPrice: d.stopPrice,
+          targetPrice: d.targetPrice,
+        })
+      );
+    }
+
     return NextResponse.json({ ok: true, positionId: position.id });
   }
 
@@ -450,6 +467,17 @@ export async function POST(req: NextRequest) {
       // live mark-to-market) — this is exactly when the risk watchdog needs to
       // re-check, not on a timer. See src/lib/riskWatchdog.ts.
       await runRiskWatchdogCheck();
+      await sendTelegram(
+        formatExit({
+          symbol: position.instrumentSymbol,
+          direction: position.direction,
+          entryPrice: Number(position.entryPrice),
+          exitPrice: d.exitPrice,
+          net,
+          rMultiple: perDollarRisked,
+          outcome,
+        })
+      );
     } else {
       await updateAccountEquityTracking(identity.accountId);
     }
