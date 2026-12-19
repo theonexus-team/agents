@@ -29,13 +29,15 @@ export function fmtHeld(openedAt: string, closedAt: string): string {
   return rem > 0 ? `${hours}h${rem}` : `${hours}h`;
 }
 
+/** New York time, to match the TradingView charts (set to New York) and the session times. */
 export function fmtDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-US", {
+    timeZone: "America/New_York",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  });
+  }) + " ET";
 }
 
 export function fmtRelative(iso: string | null): string {
