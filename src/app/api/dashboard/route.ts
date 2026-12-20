@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { num } from "@/lib/serialize";
-import { computeStats, peakBalance } from "@/lib/stats";
+import { computeStats, peakBalance, worstDrawdown } from "@/lib/stats";
 import { allNextOpens } from "@/lib/sessions";
 import { advanceEconCalendarSync } from "@/lib/providers/apify-forexfactory";
 import { getMarketFeed } from "@/lib/providers/finnhub";
@@ -214,6 +214,7 @@ export async function GET(req: NextRequest) {
       dailyPnl: Math.round(dailyPnl * 100) / 100,
       dailyLossLimit,
       dailyLossHit: dailyPnl <= -dailyLossLimit,
+      worstDrawdown: Math.round(worstDrawdown(startingBalance, tradeableTrades)),
       scaledMicroContracts: computeScaledContracts(riskState.drawdownFromPeak, riskState.profitFromStart, maxLossFromPeak),
     },
     startingBalance,

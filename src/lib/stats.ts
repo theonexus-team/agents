@@ -42,6 +42,19 @@ export function computeStats(trades: TradeLike[]): TradeStats {
 }
 
 /** Running balance curve (chronological order assumed), returns peak balance reached. */
+/** Largest drop from a running peak balance, walking trades in close order. */
+export function worstDrawdown(startingBalance: number, trades: (TradeLike & { closedAt: string })[]): number {
+  let balance = startingBalance;
+  let peak = startingBalance;
+  let worst = 0;
+  for (const t of [...trades].sort((a, b) => a.closedAt.localeCompare(b.closedAt))) {
+    balance += t.net;
+    peak = Math.max(peak, balance);
+    worst = Math.max(worst, peak - balance);
+  }
+  return worst;
+}
+
 export function peakBalance(startingBalance: number, tradesChronological: TradeLike[]): number {
   let balance = startingBalance;
   let peak = startingBalance;

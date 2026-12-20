@@ -237,8 +237,14 @@ export function Dashboard({
           <StatCell
             label="Drawdown from peak"
             value={drawdown > 0 ? `-${fmtUsd(drawdown)}` : fmtUsd(0)}
-            sub={`now · worst so far -${fmtUsd(Math.abs(data.stats.tradeable.worstLosingStretch))} · limit ${fmtUsd(data.risk.maxLossFromPeak)}`}
+            sub={`right now · limit ${fmtUsd(data.risk.maxLossFromPeak)}`}
             valueColor={drawdown > 0 ? "var(--danger)" : undefined}
+          />
+          <StatCell
+            label="Worst from peak"
+            value={data.risk.worstDrawdown > 0 ? `-${fmtUsd(data.risk.worstDrawdown)}` : fmtUsd(0)}
+            sub={`biggest drop so far · ${fmtUsd(Math.max(0, data.risk.maxLossFromPeak - data.risk.worstDrawdown))} from the limit`}
+            valueColor={data.risk.worstDrawdown > 0 ? "var(--danger)" : undefined}
           />
           <StatCell
             label="Today's P&L"

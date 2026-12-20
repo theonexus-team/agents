@@ -49,6 +49,8 @@ export type DashboardData = {
     dailyPnl: number;
     dailyLossLimit: number;
     dailyLossHit: boolean;
+    /** Largest drop from peak the account has had so far (positive dollars). */
+    worstDrawdown: number;
     scaledMicroContracts: number;
   };
   startingBalance: number;
