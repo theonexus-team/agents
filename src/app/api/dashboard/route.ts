@@ -23,6 +23,10 @@ async function getLatestBacktest() {
     include: { legs: { include: { trades: { select: { net: true, instrumentSymbol: true } } } } },
   });
   if (!portfolio) return null;
+  // Only instruments currently traded (Instrument.tradeable) show in the summary box.
+  const shown = new Set((await prisma.instrument.findMany({ where: { tradeable: true }, select: { symbol: true } })).map((i) => i.symbol));
+  portfolio.legs = portfolio.legs.filter((l) => shown.has(l.instrumentSymbol));
+  if (portfolio.legs.length === 0) return null;
   const all = portfolio.legs.flatMap((l) => l.trades.map((t) => ({ net: Number(t.net), symbol: t.instrumentSymbol })));
   const legs = portfolio.legs.map((l) => ({
     symbol: l.instrumentSymbol,

@@ -191,7 +191,7 @@ export function Dashboard({
               {data.account ? data.account.name : "Theonexus - ORB Sweep & Retest"}
             </h1>
             <p className="m-0 text-[13px] text-muted">
-              Gold (GC) first, then Copper (HG) · 1 contract each · Tokyo/Shanghai/London/New York opens · last check-in{" "}
+              Gold (GC) only · 1 contract · Tokyo/Shanghai/London/New York opens · last check-in{" "}
               <span className="text-foreground/80">{fmtRelative(data.status.reporterLastSeen)}</span> · mode:{" "}
               {data.status.mode}
               {data.liveExecutionMode ? " (real orders via NinjaTrader)" : " (simulated — no real money)"}
@@ -249,7 +249,7 @@ export function Dashboard({
           <StatCell
             label="Position size"
             value={data.account ? `${data.risk.scaledMicroContracts} contracts` : "1 contract"}
-            sub={data.account ? "MGC/MNQ scaled · HG fixed at 1" : "GC · HG, fixed"}
+            sub={data.account ? "MGC/MNQ scaled · HG fixed at 1" : "GC, fixed"}
           />
         </section>
 
@@ -451,7 +451,7 @@ export function Dashboard({
             )}
           </Panel>
 
-          <Panel title="Earnings this week" subtitle="Big tech plus copper/gold miners. These can jolt GC and HG overnight.">
+          <Panel title="Earnings this week" subtitle="Big tech plus gold miners. These can jolt gold overnight.">
             {(data.earnings ?? []).length === 0 ? (
               <p className="text-sm text-muted">No major earnings in the next 7 days.</p>
             ) : (
