@@ -236,14 +236,8 @@ export function Dashboard({
           <StatCell label="Peak balance" value={fmtUsd(peakDisplay)} sub="high watermark" />
           <StatCell
             label="Drawdown from peak"
-            value={drawdown > 0 ? `-${fmtUsd(drawdown)}` : fmtUsd(0)}
-            sub={`right now · limit ${fmtUsd(data.risk.maxLossFromPeak)}`}
-            valueColor={drawdown > 0 ? "var(--danger)" : undefined}
-          />
-          <StatCell
-            label="Worst from peak"
             value={data.risk.worstDrawdown > 0 ? `-${fmtUsd(data.risk.worstDrawdown)}` : fmtUsd(0)}
-            sub={`biggest drop so far · ${fmtUsd(Math.max(0, data.risk.maxLossFromPeak - data.risk.worstDrawdown))} from the limit`}
+            sub={`worst so far · now ${drawdown > 0 ? `-${fmtUsd(drawdown)}` : fmtUsd(0)} · limit ${fmtUsd(data.risk.maxLossFromPeak)}`}
             valueColor={data.risk.worstDrawdown > 0 ? "var(--danger)" : undefined}
           />
           <StatCell
