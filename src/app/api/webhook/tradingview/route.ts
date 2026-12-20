@@ -43,9 +43,16 @@ async function earningsTodayNote(): Promise<string | undefined> {
 }
 
 /** Primary account's closed trades since the 6 PM ET trading-day start. */
+/** Only these instruments are posted to the Telegram group (gold only, by choice:
+ * copper and NQ still trade on the dashboard but aren't called publicly). */
+const TELEGRAM_SYMBOLS: readonly string[] = ["MGC"];
+
 async function todaysTally(): Promise<{ trades: number; wins: number; net: number }> {
   const start = tradingDayStart(DateTime.utc()).toJSDate();
-  const trades = await prisma.trade.findMany({ where: { accountId: null, closedAt: { gte: start } }, select: { net: true } });
+  const trades = await prisma.trade.findMany({
+    where: { accountId: null, closedAt: { gte: start }, instrumentSymbol: { in: TELEGRAM_SYMBOLS as InstrumentSymbol[] } },
+    select: { net: true },
+  });
   const nets = trades.map((t) => Number(t.net));
   return { trades: nets.length, wins: nets.filter((n) => n > 0).length, net: Math.round(nets.reduce((a, b) => a + b, 0)) };
 }
@@ -386,8 +393,8 @@ export async function POST(req: NextRequest) {
 
     // Post the accepted signal to the Telegram group (primary account only).
     // sendTelegram never throws and times out after 5s, so a Telegram outage
-    // can't break or slow the trade itself.
-    if (identity.kind === "legacy") {
+    // can't break or slow the trade itself. Gold only — see TELEGRAM_SYMBOLS.
+    if (identity.kind === "legacy" && TELEGRAM_SYMBOLS.includes(d.symbol)) {
       await sendTelegram(
         formatEntry({
           symbol: d.symbol,
@@ -524,7 +531,7 @@ export async function POST(req: NextRequest) {
       // live mark-to-market) — this is exactly when the risk watchdog needs to
       // re-check, not on a timer. See src/lib/riskWatchdog.ts.
       await runRiskWatchdogCheck();
-      await sendTelegram(
+      if (TELEGRAM_SYMBOLS.includes(position.instrumentSymbol)) await sendTelegram(
         formatExit({
           symbol: position.instrumentSymbol,
           direction: position.direction,
