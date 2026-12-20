@@ -29,7 +29,7 @@ async function getLatestBacktest() {
     trades: l.trades.length,
     wins: l.trades.filter((t) => Number(t.net) > 0).length,
     net: l.trades.reduce((s, t) => s + Number(t.net), 0),
-  }));
+  })).sort((a, b) => (a.symbol === "MGC" ? -1 : b.symbol === "MGC" ? 1 : 0));
   const dataStart = portfolio.legs.reduce((m, l) => (l.dataStart < m ? l.dataStart : m), portfolio.legs[0].dataStart);
   const dataEnd = portfolio.legs.reduce((m, l) => (l.dataEnd > m ? l.dataEnd : m), portfolio.legs[0].dataEnd);
   return {
@@ -92,8 +92,10 @@ export async function GET(req: NextRequest) {
       getLatestBacktest().catch(() => null),
     ]);
 
-  // Only the instruments actually traded (GC, HG, NQ) appear anywhere on the page.
-  const instruments = allInstruments.filter((i) => i.tradeable);
+  // Only the instruments actually traded appear anywhere on the page: gold first, then copper.
+  const ORDER = ["MGC", "HG"];
+  const rank = (s: string) => (ORDER.includes(s) ? ORDER.indexOf(s) : ORDER.length);
+  const instruments = allInstruments.filter((i) => i.tradeable).sort((a, b) => rank(a.symbol) - rank(b.symbol));
   const shownSymbols = new Set(instruments.map((i) => i.symbol));
   const priceHealth = allPriceHealth.filter((p) => shownSymbols.has(p.instrumentSymbol));
 
