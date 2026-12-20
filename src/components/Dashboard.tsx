@@ -227,11 +227,17 @@ export function Dashboard({
           style={{ gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))" }}
         >
           <StatCell label="Account balance" value={fmtUsd(data.balance.current)} sub={`started ${fmtUsd(data.balance.startedAt)}`} />
+          <StatCell
+            label="Total profit"
+            value={fmtUsd(data.balance.current - data.balance.startedAt, true)}
+            sub={`${((data.balance.current - data.balance.startedAt) / data.balance.startedAt * 100).toFixed(1)}% since start`}
+            valueColor={data.balance.current >= data.balance.startedAt ? "var(--accent)" : "var(--danger)"}
+          />
           <StatCell label="Peak balance" value={fmtUsd(peakDisplay)} sub="high watermark" />
           <StatCell
             label="Drawdown from peak"
             value={drawdown > 0 ? `-${fmtUsd(drawdown)}` : fmtUsd(0)}
-            sub={`limit ${fmtUsd(data.risk.maxLossFromPeak)}`}
+            sub={`now · worst so far -${fmtUsd(Math.abs(data.stats.tradeable.worstLosingStretch))} · limit ${fmtUsd(data.risk.maxLossFromPeak)}`}
             valueColor={drawdown > 0 ? "var(--danger)" : undefined}
           />
           <StatCell
