@@ -46,7 +46,9 @@ export async function updateEquityTracking(): Promise<void> {
     where: { id: "singleton" },
     data: {
       peakEquity,
-      ...(justBreached ? { maxLossBreached: true, globalPaused: true } : {}),
+      // Flag only, no pause: the primary account's signals feed the Telegram group and
+      // must keep flowing (user's call, Dec 22 2026). The dashboard still shows the breach.
+      ...(justBreached ? { maxLossBreached: true } : {}),
     },
   });
 }

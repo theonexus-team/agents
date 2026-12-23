@@ -231,9 +231,15 @@ export async function POST(req: NextRequest) {
       dailyLossLimit = Number(identity.account.dailyLossLimit);
     }
 
+    // The primary account feeds the Telegram group, and the user wants its signals to
+    // keep coming no matter the drawdown or the day's losses (Dec 22 2026): members join
+    // at different times with fresh accounts. So the drawdown and daily-loss stops only
+    // apply to client accounts. The manual Pause and the news blackout still apply.
+    const enforceLossStops = identity.kind !== "legacy";
+
     // Checked ahead of the ordinary pause flag — this one can't be cleared by a
     // normal Resume, it needs its own deliberate acknowledgment.
-    if (maxLossBreached) {
+    if (enforceLossStops && maxLossBreached) {
       return NextResponse.json(
         { ok: false, reason: "max drawdown breached, entry ignored — needs manual acknowledgment" },
         { status: 200 }
@@ -242,7 +248,7 @@ export async function POST(req: NextRequest) {
     if (globalPaused) {
       return NextResponse.json({ ok: false, reason: "engine paused, entry ignored" }, { status: 200 });
     }
-    if (dailyPnl <= -dailyLossLimit) {
+    if (enforceLossStops && dailyPnl <= -dailyLossLimit) {
       return NextResponse.json(
         { ok: false, reason: `daily loss limit hit (${dailyPnl.toFixed(2)}), entry ignored until next trading day (6pm ET)` },
         { status: 200 }
