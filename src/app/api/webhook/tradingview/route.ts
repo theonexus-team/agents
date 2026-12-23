@@ -45,7 +45,11 @@ async function earningsTodayNote(): Promise<string | undefined> {
 /** Primary account's closed trades since the 6 PM ET trading-day start. */
 /** Only these instruments are posted to the Telegram group (gold only, by choice:
  * copper and NQ still trade on the dashboard but aren't called publicly). */
-const TELEGRAM_SYMBOLS: readonly string[] = ["MGC"];
+/** Group posts muted by the user on Dec 22 2026 ("stop sharing the signals in the
+ * group for now"). Trades still log to the dashboard. Set back to false + deploy
+ * to resume posting. */
+const TELEGRAM_GROUP_MUTED = true;
+const TELEGRAM_SYMBOLS: readonly string[] = TELEGRAM_GROUP_MUTED ? [] : ["MGC"];
 
 async function todaysTally(): Promise<{ trades: number; wins: number; net: number }> {
   const start = tradingDayStart(DateTime.utc()).toJSDate();
